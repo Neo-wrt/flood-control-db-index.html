@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Philippine Flood Control Controversy Database</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  padding: 20px;
+  background: #f9f9f9;
+}
+
+h1 {
+  color: #222;
+}
+
+.disclaimer {
+  color: #b00000;
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+
+form input, form textarea {
+  width: 100%;
+  padding: 6px;
+  margin-bottom: 8px;
+}
+
+button {
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+  background: #fff;
+}
+
+th, td {
+  border: 1px solid #ccc;
+  padding: 6px;
+}
+
+th {
+  background: #eee;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Philippine Flood Control Controversy Database</h1>
+
+<p class="disclaimer">
+This database contains <strong>publicly reported and documented cases</strong>.
+All entries are marked as <strong>ALLEGED / UNDER INVESTIGATION</strong>.
+For academic use only.
+</p>
+
+<form id="caseForm">
+  <input id="person_name" placeholder="Person / Group Name" required>
+  <input id="role" placeholder="Role (Politician / Contractor / Official)">
+  <input id="company_name" placeholder="Company Name">
+  <input id="project_name" placeholder="Project Name">
+  <input id="project_amount_php" type="number" placeholder="Project Amount (PHP)">
+  <input id="location" placeholder="Location">
+  <input id="year" type="number" placeholder="Year">
+  <input id="status" placeholder="Status (Alleged / Under Investigation)">
+  <input id="source" placeholder="Source (News / COA / Senate)">
+  <textarea id="notes" placeholder="Notes"></textarea>
+  <button type="submit">Add Record</button>
+</form>
+
+<table>
+<thead>
+<tr>
+  <th>Name</th>
+  <th>Role</th>
+  <th>Company</th>
+  <th>Project</th>
+  <th>Amount (PHP)</th>
+  <th>Location</th>
+  <th>Year</th>
+  <th>Status</th>
+  <th>Source</th>
+  <th>Action</th>
+</tr>
+</thead>
+<tbody id="data"></tbody>
+</table>
+
+<script>
+let db;
+
+const request = indexedDB.open("FloodControlDB", 1);
+
+request.onupgradeneeded = e => {
+  db = e.target.result;
+  db.createObjectStore("cases", { keyPath: "id", autoIncrement: true });
+};
+
+request.onsuccess = e => {
+  db = e.target.result;
+  seedData();
+  render();
+};
+
+function seedData() {
+  const tx = db.transaction("cases", "readwrite");
+  const store = tx.objectStore("cases");
+
+  store.add({
+    person_name: "DPWH-linked Contractors",
+    role: "Contractors",
+    company_name: "Multiple Firms",
+    project_name: "Bulacan Flood Control Projects",
+    project_amount_php: 100000000000,
+    location: "Bulacan",
+    year: 2022,
+    status: "Alleged / Under Investigation",
+    source: "COA Report, GMA News",
+    notes: "Projects flagged for ghost or substandard construction."
+  });
+
+  store.add({
+    person_name: "Sunwest Inc. Executives",
+    role: "Contractor",
+    company_name: "Sunwest Inc.",
+    project_name: "River Dike Project",
+    project_amount_php: 289000000,
+    location: "Oriental Mindoro",
+    year: 2023,
+    status: "Under Investigation",
+    source: "DOJ, GMA News",
+    notes: "Executives arrested over alleged anomalous flood control project."
+  });
+}
+
+document.getElementById("caseForm").onsubmit = e => {
+  e.preventDefault();
+
+  const tx = db.transaction("cases", "readwrite");
+  tx.objectStore("cases").add({
+    person_name: person_name.value,
+    role: role.value,
+    company_name: company_name.value,
+    project_name: project_name.value,
+    project_amount_php: Number(project_amount_php.value),
+    location: location.value,
+    year: Number(year.value),
+    status: status.value,
+    source: source.value,
+    notes: notes.value
+  });
+
+  e.target.reset();
+  render();
+};
+
+function render() {
+  const tbody = document.getElementById("data");
+  tbody.innerHTML = "";
+
+  const tx = db.transaction("cases", "readonly");
+  const store = tx.objectStore("cases");
+
+  store.openCursor().onsuccess = e => {
+    const cursor = e.target.result;
+    if (cursor) {
+      const d = cursor.value;
+      tbody.innerHTML += `
+        <tr>
+          <td>${d.person_name}</td>
+          <td>${d.role}</td>
+          <td>${d.company_name}</td>
+          <td>${d.project_name}</td>
+          <td>${d.project_amount_php.toLocaleString()}</td>
+          <td>${d.location}</td>
+          <td>${d.year}</td>
+          <td>${d.status}</td>
+          <td>${d.source}</td>
+          <td><button onclick="del(${d.id})">Delete</button></td>
+        </tr>`;
+      cursor.continue();
+    }
+  };
+}
+
+function del(id) {
+  const tx = db.transaction("cases", "readwrite");
+  tx.objectStore("cases").delete(id);
+  tx.oncomplete = render;
+}
+</script>
+
+</body>
+</html>
